@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+
+# Documentation
+*.md
+!README.md
+
+# Local files
+.env
+.env.local
+*.log
+
+# Build files
+build/
+dist/
+*.egg-info/
+
+# Test files
+tests/
+test_*.py
+*_test.py
+
+# Batch files
+*.bat

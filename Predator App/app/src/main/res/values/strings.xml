@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Predator</string>
+    <string name="login">Login</string>
+    <string name="username">Username</string>
+    <string name="password">Password</string>
+    <string name="cameras">Cameras</string>
+    <string name="alerts">Alerts</string>
+    <string name="profile">Profile</string>
+    <string name="add_camera">Add Camera</string>
+    <string name="camera_name">Camera Name</string>
+    <string name="location">Location</string>
+    <string name="stream_url">Stream URL</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="live_view">Live View</string>
+    <string name="alert_details">Alert Details</string>
+    <string name="threat_score">Threat Score</string>
+    <string name="logout">Logout</string>
+</resources>

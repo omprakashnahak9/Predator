@@ -1,0 +1,99 @@
+# Android
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+bin/
+gen/
+out/
+.gradle/
+build/
+local.properties
+captures/
+.externalNativeBuild
+.cxx
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+*.egg-info/
+dist/
+
+# Environment files - SENSITIVE DATA
+.env
+.env.local
+.env.production
+*.log
+
+# Android sensitive configuration - CONTAINS API KEYS
+local.properties
+gradle.properties
+
+# Backend sensitive configuration
+Predator Backend/ai-server/.env
+Predator Backend/ai-server/.env.local
+Predator Backend/ai-server/.env.production
+
+# Temporary files
+*.tmp
+*.temp
+temp/
+tmp/
+
+# Documentation (keep only essential)
+*_GUIDE.md
+*_STEPS.md
+*_COMPLETE.md
+*_SUCCESS.md
+*_READY.md
+*_RUNNING.md
+*_STATUS.md
+*_FIXES.md
+*_UPDATE.md
+*_IMPLEMENTATION.md
+*_CHECKLIST.md
+*_INSTRUCTIONS.md
+*_SUMMARY.md
+*_REFERENCE.md
+*_DIAGRAM.md
+GRADIENT_DESIGN.md
+LANDING_SCREEN_GUIDE.md
+ASSETS_GUIDE.md
+BUILD_FIXES.md
+GREEN_GRADIENT_THEME.md
+
+# Keep these important docs
+!README.md
+!DEPLOY_NOW.md
+!GETTING_STARTED.md
+
+# Database files
+*.sql
+
+# Batch files
+*.bat
+
+# HLS streaming temp files
+*.m3u8
+*.ts
+predator_hls/
