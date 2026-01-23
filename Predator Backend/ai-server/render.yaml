@@ -4,8 +4,8 @@ services:
     env: python
     region: singapore
     plan: free
-    buildCommand: bash build.sh
-    startCommand: uvicorn main_minimal:app --host 0.0.0.0 --port $PORT
+    buildCommand: pip install -r requirements-socketio.txt
+    startCommand: uvicorn main_socketio:socket_app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION

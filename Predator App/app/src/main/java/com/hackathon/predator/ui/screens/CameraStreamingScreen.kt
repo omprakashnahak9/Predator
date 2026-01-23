@@ -28,7 +28,7 @@ import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import android.util.Log
 import com.hackathon.predator.BuildConfig
-import com.hackathon.predator.data.streaming.HLSStreamManager
+import com.hackathon.predator.data.streaming.SocketIOStreamManager
 import kotlinx.coroutines.launch
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
@@ -49,8 +49,7 @@ fun CameraStreamingScreen(
     var isStreaming by remember { mutableStateOf(false) }
     var streamStatus by remember { mutableStateOf("Initializing...") }
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
-    var streamManager by remember { mutableStateOf<HLSStreamManager?>(null) }
-    var streamUrl by remember { mutableStateOf<String?>(null) }
+    var streamManager by remember { mutableStateOf<SocketIOStreamManager?>(null) }
     
     // Use camera name as consistent session ID (remove spaces and special chars)
     val consistentSessionId = remember { cameraName.replace(Regex("[^A-Za-z0-9]"), "") }
@@ -75,27 +74,22 @@ fun CameraStreamingScreen(
             
             cameraProvider = context.getCameraProvider()
             
-            // Initialize HLS stream manager
+            // Initialize Socket.IO stream manager
             val serverUrl = BuildConfig.STREAMING_SERVER_URL
-            Log.d(TAG, "Creating HLSStreamManager with URL: $serverUrl")
+            Log.d(TAG, "Creating SocketIOStreamManager with URL: $serverUrl")
             Log.d(TAG, "Using consistent session ID: $consistentSessionId")
-            streamManager = HLSStreamManager(serverUrl, consistentSessionId)
+            Log.d(TAG, "Camera name: $cameraName")
+            streamManager = SocketIOStreamManager(serverUrl, consistentSessionId, cameraName)
             
             // Start streaming
             streamStatus = "Connecting to server..."
             Log.d(TAG, "Starting stream...")
             streamManager?.startStreaming(
-                onStreamReady = { url ->
+                onStreamReady = {
                     scope.launch {
-                        Log.i(TAG, "✅ Stream ready! URL: $url")
-                        streamUrl = url
+                        Log.i(TAG, "✅ Stream ready!")
                         isStreaming = true
                         streamStatus = "Streaming Active"
-                        
-                        // TODO: Save stream URL to database so viewer can access it
-                        // For now, the viewer will construct the URL using the session ID
-                        Log.i(TAG, "Session ID for viewing: $consistentSessionId")
-                        Log.i(TAG, "Full stream URL: $url")
                     }
                 },
                 onError = { error ->

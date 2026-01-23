@@ -1,7 +1,7 @@
 package com.hackathon.predator.ui.screens
 
-import android.view.ViewGroup
-import android.widget.FrameLayout
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -13,17 +13,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.PlayerView
 import androidx.navigation.NavController
+import com.hackathon.predator.BuildConfig
+import com.hackathon.predator.data.streaming.SocketIOViewerManager
 import com.hackathon.predator.viewmodel.CameraViewModel
 import kotlinx.coroutines.launch
 
@@ -37,96 +36,63 @@ fun LiveViewScreen(
     val scope = rememberCoroutineScope()
     
     var camera by remember { mutableStateOf<com.hackathon.predator.data.model.Camera?>(null) }
-    var exoPlayer by remember { mutableStateOf<ExoPlayer?>(null) }
+    var viewerManager by remember { mutableStateOf<SocketIOViewerManager?>(null) }
+    var currentFrame by remember { mutableStateOf<Bitmap?>(null) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
+    var frameCount by remember { mutableStateOf(0) }
     
-    // Load camera details
+    // Load camera details and start viewing
     LaunchedEffect(cameraId) {
         scope.launch {
             camera = cameraViewModel.getCameraById(cameraId)
             
-            // Initialize ExoPlayer
-            exoPlayer = ExoPlayer.Builder(context).build().apply {
-                // Construct stream URL using camera name as session ID
-                // Remove spaces and special characters from camera name to match streaming session
-                val sessionId = camera?.name?.replace(Regex("[^A-Za-z0-9]"), "") ?: ""
-                val serverUrl = com.hackathon.predator.BuildConfig.STREAMING_SERVER_URL
-                val streamUrl = "$serverUrl/api/v1/stream/$sessionId/playlist.m3u8"
-                
-                android.util.Log.d("LiveViewScreen", "=== LIVE VIEW DEBUG ===")
-                android.util.Log.d("LiveViewScreen", "Server URL: $serverUrl")
-                android.util.Log.d("LiveViewScreen", "Camera Name: ${camera?.name}")
-                android.util.Log.d("LiveViewScreen", "Session ID: $sessionId")
-                android.util.Log.d("LiveViewScreen", "Stream URL: $streamUrl")
-                
-                if (sessionId.isEmpty()) {
-                    errorMessage = "Invalid camera configuration"
-                    isLoading = false
-                    return@launch
-                }
-                
-                val mediaItem = MediaItem.fromUri(streamUrl)
-                setMediaItem(mediaItem)
-                
-                // Add listener for playback state
-                addListener(object : Player.Listener {
-                    override fun onPlaybackStateChanged(playbackState: Int) {
-                        when (playbackState) {
-                            Player.STATE_READY -> {
-                                isLoading = false
-                                isPlaying = true
-                                errorMessage = null
-                                android.util.Log.i("LiveViewScreen", "✅ Stream playing successfully!")
-                            }
-                            Player.STATE_BUFFERING -> {
-                                isLoading = true
-                                android.util.Log.d("LiveViewScreen", "⏳ Buffering...")
-                            }
-                            Player.STATE_ENDED -> {
-                                isPlaying = false
-                                android.util.Log.d("LiveViewScreen", "Stream ended")
-                            }
-                            Player.STATE_IDLE -> {
-                                isLoading = false
-                                android.util.Log.d("LiveViewScreen", "Player idle")
-                            }
-                        }
-                    }
-                    
-                    override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                        val errorMsg = when (error.errorCode) {
-                            androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> {
-                                "Stream not ready. Make sure camera is streaming."
-                            }
-                            androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> {
-                                "Network error. Check your connection."
-                            }
-                            androidx.media3.common.PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> {
-                                "Stream not found. Camera may not be streaming yet."
-                            }
-                            else -> {
-                                "Stream unavailable. Error: ${error.errorCodeName}"
-                            }
-                        }
-                        android.util.Log.e("LiveViewScreen", "❌ Playback error: ${error.errorCodeName}")
-                        android.util.Log.e("LiveViewScreen", "Error message: ${error.message}")
-                        errorMessage = errorMsg
-                        isLoading = false
-                        isPlaying = false
-                    }
-                })
-                
-                prepare()
-                playWhenReady = true
+            // Construct session ID from camera name
+            val sessionId = camera?.name?.replace(Regex("[^A-Za-z0-9]"), "") ?: ""
+            val serverUrl = BuildConfig.STREAMING_SERVER_URL
+            
+            android.util.Log.d("LiveViewScreen", "=== LIVE VIEW DEBUG ===")
+            android.util.Log.d("LiveViewScreen", "Server URL: $serverUrl")
+            android.util.Log.d("LiveViewScreen", "Camera Name: ${camera?.name}")
+            android.util.Log.d("LiveViewScreen", "Session ID: $sessionId")
+            
+            if (sessionId.isEmpty()) {
+                errorMessage = "Invalid camera configuration"
+                isLoading = false
+                return@launch
             }
+            
+            // Initialize viewer manager
+            viewerManager = SocketIOViewerManager(serverUrl, sessionId)
+            
+            // Start viewing
+            viewerManager?.startViewing(
+                onFrameReceived = { bitmap ->
+                    currentFrame = bitmap
+                    frameCount++
+                    if (!isPlaying) {
+                        isPlaying = true
+                        isLoading = false
+                    }
+                },
+                onConnected = {
+                    android.util.Log.i("LiveViewScreen", "✅ Connected to camera stream")
+                    isLoading = false
+                },
+                onError = { error ->
+                    android.util.Log.e("LiveViewScreen", "❌ Error: $error")
+                    errorMessage = error
+                    isLoading = false
+                    isPlaying = false
+                }
+            )
         }
     }
     
     DisposableEffect(Unit) {
         onDispose {
-            exoPlayer?.release()
+            viewerManager?.cleanup()
         }
     }
     
@@ -135,20 +101,13 @@ fun LiveViewScreen(
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        // Video Player
-        if (exoPlayer != null && !errorMessage.isNullOrEmpty().not()) {
-            AndroidView(
-                factory = { ctx ->
-                    PlayerView(ctx).apply {
-                        player = exoPlayer
-                        useController = false // We'll use custom controls
-                        layoutParams = FrameLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT
-                        )
-                    }
-                },
-                modifier = Modifier.fillMaxSize()
+        // Video Frame Display
+        if (currentFrame != null) {
+            Image(
+                bitmap = currentFrame!!.asImageBitmap(),
+                contentDescription = "Live Stream",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit
             )
         }
         
@@ -201,8 +160,32 @@ fun LiveViewScreen(
                             // Retry
                             errorMessage = null
                             isLoading = true
-                            exoPlayer?.prepare()
-                            exoPlayer?.playWhenReady = true
+                            viewerManager?.cleanup()
+                            
+                            // Restart viewing
+                            scope.launch {
+                                val sessionId = camera?.name?.replace(Regex("[^A-Za-z0-9]"), "") ?: ""
+                                val serverUrl = BuildConfig.STREAMING_SERVER_URL
+                                viewerManager = SocketIOViewerManager(serverUrl, sessionId)
+                                viewerManager?.startViewing(
+                                    onFrameReceived = { bitmap ->
+                                        currentFrame = bitmap
+                                        frameCount++
+                                        if (!isPlaying) {
+                                            isPlaying = true
+                                            isLoading = false
+                                        }
+                                    },
+                                    onConnected = {
+                                        isLoading = false
+                                    },
+                                    onError = { error ->
+                                        errorMessage = error
+                                        isLoading = false
+                                        isPlaying = false
+                                    }
+                                )
+                            }
                         }
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = "Retry")
@@ -250,7 +233,7 @@ fun LiveViewScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (isPlaying) "Live" else "Connecting...",
+                            text = if (isPlaying) "Live ($frameCount frames)" else "Connecting...",
                             fontSize = 14.sp,
                             color = Color.White.copy(alpha = 0.9f)
                         )
@@ -271,34 +254,5 @@ fun LiveViewScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-fun InfoItem(number: String, text: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top
-    ) {
-        Box(
-            modifier = Modifier
-                .size(24.dp)
-                .background(Color(0xFF4CAF50), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = number,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = text,
-            fontSize = 14.sp,
-            color = Color.White.copy(alpha = 0.9f),
-            modifier = Modifier.weight(1f)
-        )
     }
 }

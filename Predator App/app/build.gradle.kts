@@ -112,8 +112,11 @@ dependencies {
     implementation("io.github.jan-tennert.supabase:gotrue-kt:2.0.0")
     implementation("io.ktor:ktor-client-android:2.3.7")
     
-    // OkHttp for WebSocket streaming
+    // OkHttp for networking
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    
+    // Socket.IO for real-time streaming
+    implementation("io.socket:socket.io-client:2.1.0")
     
     // Encrypted SharedPreferences for secure token storage
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
