@@ -212,8 +212,18 @@ async def get_playlist(camera_id: str):
     try:
         playlist_path = os.path.join(HLS_BASE_DIR, camera_id, "playlist.m3u8")
         
-        if not os.path.exists(playlist_path):
-            raise HTTPException(status_code=404, detail="Stream not found")
+        # Check if stream is active
+        if camera_id in active_streams:
+            # Stream is active, check if playlist exists
+            if not os.path.exists(playlist_path):
+                # Stream is active but playlist not ready yet
+                raise HTTPException(
+                    status_code=503,
+                    detail="Stream is starting, playlist not ready yet. Please wait a few seconds."
+                )
+        else:
+            # Stream is not active
+            raise HTTPException(status_code=404, detail="Stream not found. Camera is not streaming.")
         
         return FileResponse(
             playlist_path,
@@ -224,6 +234,8 @@ async def get_playlist(camera_id: str):
                 "Expires": "0"
             }
         )
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"❌ Error serving playlist: {e}")
         raise HTTPException(status_code=500, detail=str(e))

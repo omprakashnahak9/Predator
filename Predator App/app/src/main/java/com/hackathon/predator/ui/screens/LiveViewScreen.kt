@@ -78,21 +78,41 @@ fun LiveViewScreen(
                                 isLoading = false
                                 isPlaying = true
                                 errorMessage = null
+                                android.util.Log.i("LiveViewScreen", "✅ Stream playing successfully!")
                             }
                             Player.STATE_BUFFERING -> {
                                 isLoading = true
+                                android.util.Log.d("LiveViewScreen", "⏳ Buffering...")
                             }
                             Player.STATE_ENDED -> {
                                 isPlaying = false
+                                android.util.Log.d("LiveViewScreen", "Stream ended")
                             }
                             Player.STATE_IDLE -> {
                                 isLoading = false
+                                android.util.Log.d("LiveViewScreen", "Player idle")
                             }
                         }
                     }
                     
                     override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                        errorMessage = "Stream unavailable. Make sure camera is streaming."
+                        val errorMsg = when (error.errorCode) {
+                            androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> {
+                                "Stream not ready. Make sure camera is streaming."
+                            }
+                            androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> {
+                                "Network error. Check your connection."
+                            }
+                            androidx.media3.common.PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> {
+                                "Stream not found. Camera may not be streaming yet."
+                            }
+                            else -> {
+                                "Stream unavailable. Error: ${error.errorCodeName}"
+                            }
+                        }
+                        android.util.Log.e("LiveViewScreen", "❌ Playback error: ${error.errorCodeName}")
+                        android.util.Log.e("LiveViewScreen", "Error message: ${error.message}")
+                        errorMessage = errorMsg
                         isLoading = false
                         isPlaying = false
                     }
