@@ -193,6 +193,12 @@ async def stream_upload(websocket: WebSocket, camera_id: str):
                 })
                 logger.info(f"📹 Camera {camera_id}: {frame_count} frames received")
                 
+                # Check if playlist was created
+                if frame_count == 30 and os.path.exists(playlist_path):
+                    logger.info(f"✅ Playlist file created: {playlist_path}")
+                elif frame_count == 30:
+                    logger.warning(f"⚠️ Playlist not created yet after 30 frames")
+                
     except WebSocketDisconnect:
         logger.info(f"📴 Camera {camera_id} disconnected (received {frame_count} frames)")
     except Exception as e:
