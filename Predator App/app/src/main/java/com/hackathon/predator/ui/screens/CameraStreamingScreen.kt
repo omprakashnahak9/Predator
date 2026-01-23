@@ -52,6 +52,9 @@ fun CameraStreamingScreen(
     var streamManager by remember { mutableStateOf<HLSStreamManager?>(null) }
     var streamUrl by remember { mutableStateOf<String?>(null) }
     
+    // Use camera name as consistent session ID (remove spaces and special chars)
+    val consistentSessionId = remember { cameraName.replace(Regex("[^A-Za-z0-9]"), "") }
+    
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
@@ -75,7 +78,8 @@ fun CameraStreamingScreen(
             // Initialize HLS stream manager
             val serverUrl = BuildConfig.STREAMING_SERVER_URL
             Log.d(TAG, "Creating HLSStreamManager with URL: $serverUrl")
-            streamManager = HLSStreamManager(serverUrl, sessionId)
+            Log.d(TAG, "Using consistent session ID: $consistentSessionId")
+            streamManager = HLSStreamManager(serverUrl, consistentSessionId)
             
             // Start streaming
             streamStatus = "Connecting to server..."
@@ -87,6 +91,11 @@ fun CameraStreamingScreen(
                         streamUrl = url
                         isStreaming = true
                         streamStatus = "Streaming Active"
+                        
+                        // TODO: Save stream URL to database so viewer can access it
+                        // For now, the viewer will construct the URL using the session ID
+                        Log.i(TAG, "Session ID for viewing: $consistentSessionId")
+                        Log.i(TAG, "Full stream URL: $url")
                     }
                 },
                 onError = { error ->

@@ -49,11 +49,20 @@ fun LiveViewScreen(
             
             // Initialize ExoPlayer
             exoPlayer = ExoPlayer.Builder(context).build().apply {
-                // Use the camera's stored stream URL
-                val streamUrl = camera?.streamUrl ?: ""
+                // Construct stream URL using camera name as session ID
+                // Remove spaces and special characters from camera name to match streaming session
+                val sessionId = camera?.name?.replace(Regex("[^A-Za-z0-9]"), "") ?: ""
+                val serverUrl = com.hackathon.predator.BuildConfig.STREAMING_SERVER_URL
+                val streamUrl = "$serverUrl/api/v1/stream/$sessionId/playlist.m3u8"
                 
-                if (streamUrl.isEmpty()) {
-                    errorMessage = "No stream URL configured for this camera"
+                android.util.Log.d("LiveViewScreen", "=== LIVE VIEW DEBUG ===")
+                android.util.Log.d("LiveViewScreen", "Server URL: $serverUrl")
+                android.util.Log.d("LiveViewScreen", "Camera Name: ${camera?.name}")
+                android.util.Log.d("LiveViewScreen", "Session ID: $sessionId")
+                android.util.Log.d("LiveViewScreen", "Stream URL: $streamUrl")
+                
+                if (sessionId.isEmpty()) {
+                    errorMessage = "Invalid camera configuration"
                     isLoading = false
                     return@launch
                 }
