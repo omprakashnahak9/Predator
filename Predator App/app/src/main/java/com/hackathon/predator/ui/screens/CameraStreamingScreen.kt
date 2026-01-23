@@ -28,7 +28,7 @@ import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import android.util.Log
 import com.hackathon.predator.BuildConfig
-import com.hackathon.predator.data.streaming.SocketIOStreamManager
+import com.hackathon.predator.data.streaming.HttpStreamManager
 import kotlinx.coroutines.launch
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
@@ -49,7 +49,7 @@ fun CameraStreamingScreen(
     var isStreaming by remember { mutableStateOf(false) }
     var streamStatus by remember { mutableStateOf("Initializing...") }
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
-    var streamManager by remember { mutableStateOf<SocketIOStreamManager?>(null) }
+    var streamManager by remember { mutableStateOf<HttpStreamManager?>(null) }
     
     // Use camera name as consistent session ID (remove spaces and special chars)
     val consistentSessionId = remember { cameraName.replace(Regex("[^A-Za-z0-9]"), "") }
@@ -74,12 +74,12 @@ fun CameraStreamingScreen(
             
             cameraProvider = context.getCameraProvider()
             
-            // Initialize Socket.IO stream manager
+            // Initialize HTTP stream manager
             val serverUrl = BuildConfig.STREAMING_SERVER_URL
-            Log.d(TAG, "Creating SocketIOStreamManager with URL: $serverUrl")
+            Log.d(TAG, "Creating HttpStreamManager with URL: $serverUrl")
             Log.d(TAG, "Using consistent session ID: $consistentSessionId")
             Log.d(TAG, "Camera name: $cameraName")
-            streamManager = SocketIOStreamManager(serverUrl, consistentSessionId, cameraName)
+            streamManager = HttpStreamManager(serverUrl, consistentSessionId, cameraName)
             
             // Start streaming
             streamStatus = "Connecting to server..."

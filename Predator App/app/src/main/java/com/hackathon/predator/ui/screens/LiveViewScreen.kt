@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.hackathon.predator.BuildConfig
-import com.hackathon.predator.data.streaming.SocketIOViewerManager
+import com.hackathon.predator.data.streaming.HttpViewerManager
 import com.hackathon.predator.viewmodel.CameraViewModel
 import kotlinx.coroutines.launch
 
@@ -36,7 +36,7 @@ fun LiveViewScreen(
     val scope = rememberCoroutineScope()
     
     var camera by remember { mutableStateOf<com.hackathon.predator.data.model.Camera?>(null) }
-    var viewerManager by remember { mutableStateOf<SocketIOViewerManager?>(null) }
+    var viewerManager by remember { mutableStateOf<HttpViewerManager?>(null) }
     var currentFrame by remember { mutableStateOf<Bitmap?>(null) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -64,7 +64,7 @@ fun LiveViewScreen(
             }
             
             // Initialize viewer manager
-            viewerManager = SocketIOViewerManager(serverUrl, sessionId)
+            viewerManager = HttpViewerManager(serverUrl, sessionId)
             
             // Start viewing
             viewerManager?.startViewing(
@@ -166,7 +166,7 @@ fun LiveViewScreen(
                             scope.launch {
                                 val sessionId = camera?.name?.replace(Regex("[^A-Za-z0-9]"), "") ?: ""
                                 val serverUrl = BuildConfig.STREAMING_SERVER_URL
-                                viewerManager = SocketIOViewerManager(serverUrl, sessionId)
+                                viewerManager = HttpViewerManager(serverUrl, sessionId)
                                 viewerManager?.startViewing(
                                     onFrameReceived = { bitmap ->
                                         currentFrame = bitmap
