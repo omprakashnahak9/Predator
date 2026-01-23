@@ -2,18 +2,19 @@ package com.hackathon.predator.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Gradient colors - Green theme
-val GradientTop = Color(0xFF6DD5A8)      // Light mint green at top
-val GradientMiddle = Color(0xFF2E8B57)   // Sea green
-val GradientBottom = Color(0xFF0A3D2E)   // Dark forest green at bottom
+// Gradient colors - Purple-Pink theme (Argon)
+val GradientStart = Color(0xFF03001e)    // Deep dark purple
+val GradientMiddle1 = Color(0xFF7303c0)  // Vibrant purple
+val GradientMiddle2 = Color(0xFFec38bc)  // Hot pink
+val GradientEnd = Color(0xFFfdeff9)      // Light pink/white
 
-val DarkBackground = Color(0xFF0A3D2E)   // Using gradient bottom as base
-val DarkSurface = Color(0xFF1A4D3A)
-val DarkCard = Color(0xFF1E5A45)
-val AccentBlue = Color(0xFF6DD5A8)       // Using gradient top as accent
-val AccentPurple = Color(0xFF6C63FF)
+val DarkBackground = Color(0xFF03001e)   // Using gradient start as base
+val DarkSurface = Color(0xFF1a0033)      // Slightly lighter purple
+val DarkCard = Color(0xFF2d0052)         // Card background
+val AccentPurple = Color(0xFF7303c0)     // Vibrant purple accent
+val AccentPink = Color(0xFFec38bc)       // Hot pink accent
 val TextPrimary = Color(0xFFFFFFFF)
-val TextSecondary = Color(0xFFB0D4C4)
+val TextSecondary = Color(0xFFd4b3e8)    // Light purple tint
 
 val ThreatLow = Color(0xFF4CAF50)
 val ThreatMedium = Color(0xFFFFC107)
