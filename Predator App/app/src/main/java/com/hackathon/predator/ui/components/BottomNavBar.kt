@@ -17,7 +17,7 @@ sealed class BottomNavItem(
     val icon: ImageVector,
     val label: String
 ) {
-    object Cameras : BottomNavItem(Screen.Home.route, Icons.Default.Videocam, "Cameras")
+    object Home : BottomNavItem(Screen.Home.route, Icons.Default.Videocam, "Home")
     object Alerts : BottomNavItem(Screen.Alerts.route, Icons.Default.Warning, "Alerts")
     object Profile : BottomNavItem(Screen.Profile.route, Icons.Default.Person, "Profile")
 }
@@ -25,7 +25,7 @@ sealed class BottomNavItem(
 @Composable
 fun BottomNavBar(navController: NavController) {
     val items = listOf(
-        BottomNavItem.Cameras,
+        BottomNavItem.Home,
         BottomNavItem.Alerts,
         BottomNavItem.Profile
     )

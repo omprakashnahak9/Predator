@@ -115,21 +115,11 @@ dependencies {
     // OkHttp for networking
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     
-    // Socket.IO for real-time streaming
-    implementation("io.socket:socket.io-client:2.1.0")
-    
     // Encrypted SharedPreferences for secure token storage
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     
     // Gson for JSON parsing
     implementation("com.google.code.gson:gson:2.10.1")
-    
-    // WebRTC for P2P video streaming (DEPRECATED - using HLS now)
-    // implementation("io.getstream:stream-webrtc-android:1.1.3")
-    
-    // QR Code generation and scanning
-    implementation("com.google.zxing:core:3.5.2")
-    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     
     // CameraX for camera access
     val cameraxVersion = "1.3.1"

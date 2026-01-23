@@ -1,12 +1,12 @@
 services:
   - type: web
-    name: predator-hls-server
-    env: python
-    region: singapore
-    plan: free
-    buildCommand: pip install -r requirements-socketio.txt
-    startCommand: python main_http.py
-    healthCheckPath: /health
+    name: predator-ai-server
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     envVars:
+      - key: YOLO_MODEL_PATH
+        value: yolov8n.pt
       - key: PYTHON_VERSION
         value: 3.11.0
+    healthCheckPath: /health

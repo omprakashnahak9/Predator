@@ -28,13 +28,13 @@ fun NavGraph(
         navController = navController,
         startDestination = startDestination
     ) {
-        composable(Screen.Landing.route) {
+        composable(route = Screen.Landing.route) {
             LandingScreen(onGetStarted = {
                 navController.navigate(Screen.Login.route)
             })
         }
         
-        composable(Screen.Login.route) {
+        composable(route = Screen.Login.route) {
             LoginScreen(
                 onLoginSuccess = {
                     navController.navigate(Screen.Home.route) {
@@ -44,21 +44,18 @@ fun NavGraph(
                 onBack = {
                     navController.popBackStack()
                 },
-                onCameraMode = {
-                    navController.navigate(Screen.CameraMode.route)
-                },
                 authViewModel = authViewModel
             )
         }
 
-        composable(Screen.Home.route) {
+        composable(route = Screen.Home.route) {
             HomeScreen(
                 navController = navController,
                 cameraViewModel = cameraViewModel
             )
         }
 
-        composable(Screen.AddCamera.route) {
+        composable(route = Screen.AddCamera.route) {
             AddCameraScreen(
                 navController = navController,
                 cameraViewModel = cameraViewModel
@@ -66,8 +63,11 @@ fun NavGraph(
         }
 
         composable(
-            route = Screen.LiveView.route + "/{cameraId}",
-            arguments = listOf(navArgument("cameraId") { type = NavType.IntType })
+            route = "live_view/{cameraId}",
+            arguments = listOf(navArgument("cameraId") { 
+                type = NavType.IntType
+                defaultValue = 0
+            })
         ) { backStackEntry ->
             val cameraId = backStackEntry.arguments?.getInt("cameraId") ?: 0
             LiveViewScreen(
@@ -77,7 +77,7 @@ fun NavGraph(
             )
         }
 
-        composable(Screen.Alerts.route) {
+        composable(route = Screen.Alerts.route) {
             AlertsScreen(
                 navController = navController,
                 alertViewModel = alertViewModel
@@ -85,8 +85,11 @@ fun NavGraph(
         }
 
         composable(
-            route = Screen.AlertDetail.route + "/{alertId}",
-            arguments = listOf(navArgument("alertId") { type = NavType.IntType })
+            route = "alert_detail/{alertId}",
+            arguments = listOf(navArgument("alertId") { 
+                type = NavType.IntType
+                defaultValue = 0
+            })
         ) { backStackEntry ->
             val alertId = backStackEntry.arguments?.getInt("alertId") ?: 0
             AlertDetailScreen(
@@ -96,39 +99,10 @@ fun NavGraph(
             )
         }
 
-        composable(Screen.Profile.route) {
+        composable(route = Screen.Profile.route) {
             ProfileScreen(
                 navController = navController,
                 authViewModel = authViewModel
-            )
-        }
-        
-        composable(Screen.CameraMode.route) {
-            CameraModeScreen(
-                navController = navController,
-                cameraViewModel = cameraViewModel
-            )
-        }
-        
-        composable(
-            route = "camera_streaming/{sessionId}/{cameraName}",
-            arguments = listOf(
-                navArgument("sessionId") { type = NavType.StringType },
-                navArgument("cameraName") { type = NavType.StringType }
-            )
-        ) { backStackEntry ->
-            val sessionId = backStackEntry.arguments?.getString("sessionId") ?: ""
-            val encodedCameraName = backStackEntry.arguments?.getString("cameraName") ?: "Camera"
-            // URL decode the camera name
-            val cameraName = try {
-                java.net.URLDecoder.decode(encodedCameraName, "UTF-8")
-            } catch (e: Exception) {
-                encodedCameraName
-            }
-            CameraStreamingScreen(
-                navController = navController,
-                sessionId = sessionId,
-                cameraName = cameraName
             )
         }
     }

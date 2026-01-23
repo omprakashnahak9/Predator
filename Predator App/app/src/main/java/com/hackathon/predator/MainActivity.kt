@@ -31,10 +31,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        // Initialize update manager
         updateManager = UpdateManager(this)
-        
-        // Enable edge-to-edge (full screen)
         enableEdgeToEdge()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         
@@ -43,7 +40,6 @@ class MainActivity : ComponentActivity() {
                 var showUpdateDialog by remember { mutableStateOf(false) }
                 var updateInfo by remember { mutableStateOf<com.hackathon.predator.data.model.UpdateInfo?>(null) }
                 
-                // Check for updates on app start
                 LaunchedEffect(Unit) {
                     lifecycleScope.launch {
                         val update = updateManager.checkForUpdates()
@@ -75,7 +71,6 @@ class MainActivity : ComponentActivity() {
                         isAuthenticated = authState.isAuthenticated
                     )
                     
-                    // Show update dialog if available
                     if (showUpdateDialog && updateInfo != null) {
                         UpdateDialog(
                             updateInfo = updateInfo!!,
