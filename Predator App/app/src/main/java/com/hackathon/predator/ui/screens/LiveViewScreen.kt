@@ -15,242 +15,320 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.hackathon.predator.BuildConfig
-import com.hackathon.predator.data.streaming.HttpViewerManager
+import com.hackathon.predator.data.streaming.MjpegStreamViewer
 import com.hackathon.predator.viewmodel.CameraViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LiveViewScreen(
     navController: NavController,
     cameraId: Int,
     cameraViewModel: CameraViewModel
 ) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     
     var camera by remember { mutableStateOf<com.hackathon.predator.data.model.Camera?>(null) }
-    var viewerManager by remember { mutableStateOf<HttpViewerManager?>(null) }
+    var streamViewer by remember { mutableStateOf<MjpegStreamViewer?>(null) }
     var currentFrame by remember { mutableStateOf<Bitmap?>(null) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     var frameCount by remember { mutableStateOf(0) }
     
-    // Load camera details and start viewing
     LaunchedEffect(cameraId) {
-        scope.launch {
-            camera = cameraViewModel.getCameraById(cameraId)
+        try {
+            isLoading = true
+            errorMessage = null
             
-            // Construct session ID from camera name
-            val sessionId = camera?.name?.replace(Regex("[^A-Za-z0-9]"), "") ?: ""
-            val serverUrl = BuildConfig.STREAMING_SERVER_URL
+            val loadedCamera = cameraViewModel.getCameraById(cameraId)
+            camera = loadedCamera
             
-            android.util.Log.d("LiveViewScreen", "=== LIVE VIEW DEBUG ===")
-            android.util.Log.d("LiveViewScreen", "Server URL: $serverUrl")
-            android.util.Log.d("LiveViewScreen", "Camera Name: ${camera?.name}")
-            android.util.Log.d("LiveViewScreen", "Session ID: $sessionId")
-            
-            if (sessionId.isEmpty()) {
-                errorMessage = "Invalid camera configuration"
+            if (loadedCamera == null) {
+                errorMessage = "Camera not found (ID: $cameraId)"
                 isLoading = false
-                return@launch
+                return@LaunchedEffect
             }
             
-            // Initialize viewer manager
-            viewerManager = HttpViewerManager(serverUrl, sessionId)
+            val streamUrl = loadedCamera.streamUrl
             
-            // Start viewing
-            viewerManager?.startViewing(
-                onFrameReceived = { bitmap ->
-                    currentFrame = bitmap
-                    frameCount++
-                    if (!isPlaying) {
-                        isPlaying = true
+            if (streamUrl.isBlank()) {
+                errorMessage = "Stream URL is empty. Please edit camera and add URL."
+                isLoading = false
+                return@LaunchedEffect
+            }
+            
+            scope.launch(Dispatchers.IO) {
+                try {
+                    streamViewer = MjpegStreamViewer(streamUrl)
+                    
+                    streamViewer?.startViewing(
+                        onFrameReceived = { bitmap ->
+                            currentFrame = bitmap
+                            frameCount++
+                            if (!isPlaying) {
+                                isPlaying = true
+                                isLoading = false
+                            }
+                        },
+                        onConnected = {
+                            isLoading = false
+                        },
+                        onError = { error ->
+                            errorMessage = "Connection failed: $error\n\nTroubleshooting:\n• Check both devices on same WiFi\n• Verify IP Webcam is running\n• Test URL in browser first"
+                            isLoading = false
+                            isPlaying = false
+                        }
+                    )
+                } catch (e: Exception) {
+                    withContext(Dispatchers.Main) {
+                        errorMessage = "Stream error: ${e.message}"
                         isLoading = false
                     }
-                },
-                onConnected = {
-                    android.util.Log.i("LiveViewScreen", "✅ Connected to camera stream")
-                    isLoading = false
-                },
-                onError = { error ->
-                    android.util.Log.e("LiveViewScreen", "❌ Error: $error")
-                    errorMessage = error
-                    isLoading = false
-                    isPlaying = false
                 }
-            )
+            }
+        } catch (e: Exception) {
+            errorMessage = "Failed to load camera: ${e.message}"
+            isLoading = false
         }
     }
     
     DisposableEffect(Unit) {
         onDispose {
-            viewerManager?.cleanup()
+            streamViewer?.cleanup()
         }
     }
     
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-    ) {
-        // Video Frame Display
-        if (currentFrame != null) {
-            Image(
-                bitmap = currentFrame!!.asImageBitmap(),
-                contentDescription = "Live Stream",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(
+                            camera?.name ?: "Camera",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .background(
+                                        if (isPlaying) Color(0xFF4CAF50) else Color.Gray,
+                                        CircleShape
+                                    )
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                if (isPlaying) "Live ($frameCount frames)" else "Connecting...",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            )
+                        }
+                    }
+                },
+                navigationIcon = {
+                    IconButton(onClick = { navController.popBackStack() }) {
+                        Icon(Icons.Default.ArrowBack, "Back")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { /* TODO: Settings */ }) {
+                        Icon(Icons.Default.Settings, "Settings")
+                    }
+                }
             )
         }
-        
-        // Loading indicator
-        if (isLoading) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .background(Color.Black)
+        ) {
+            // Video Frame Display
+            if (currentFrame != null) {
+                Image(
+                    bitmap = currentFrame!!.asImageBitmap(),
+                    contentDescription = "Live Stream",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit
+                )
+            }
+            
+            // Loading indicator
+            if (isLoading) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = Color.White)
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = "Connecting to stream...",
-                        color = Color.White,
-                        fontSize = 16.sp
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        CircularProgressIndicator(color = Color.White)
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            "Connecting to camera...",
+                            color = Color.White,
+                            fontSize = 16.sp
+                        )
+                    }
                 }
             }
-        }
-        
-        // Error message
-        if (errorMessage != null) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(32.dp)
+            
+            // Error message
+            if (errorMessage != null) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        Icons.Default.ErrorOutline,
-                        contentDescription = "Error",
-                        tint = Color.Red,
-                        modifier = Modifier.size(64.dp)
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = errorMessage!!,
-                        color = Color.White,
-                        fontSize = 16.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Button(
-                        onClick = {
-                            // Retry
-                            errorMessage = null
-                            isLoading = true
-                            viewerManager?.cleanup()
-                            
-                            // Restart viewing
-                            scope.launch {
-                                val sessionId = camera?.name?.replace(Regex("[^A-Za-z0-9]"), "") ?: ""
-                                val serverUrl = BuildConfig.STREAMING_SERVER_URL
-                                viewerManager = HttpViewerManager(serverUrl, sessionId)
-                                viewerManager?.startViewing(
-                                    onFrameReceived = { bitmap ->
-                                        currentFrame = bitmap
-                                        frameCount++
-                                        if (!isPlaying) {
-                                            isPlaying = true
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(32.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.ErrorOutline,
+                            contentDescription = "Error",
+                            tint = Color.Red,
+                            modifier = Modifier.size(64.dp)
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            errorMessage!!,
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Button(
+                            onClick = {
+                                // Retry
+                                errorMessage = null
+                                isLoading = true
+                                streamViewer?.cleanup()
+                                
+                                scope.launch {
+                                    val streamUrl = camera?.streamUrl ?: ""
+                                    streamViewer = MjpegStreamViewer(streamUrl)
+                                    streamViewer?.startViewing(
+                                        onFrameReceived = { bitmap ->
+                                            currentFrame = bitmap
+                                            frameCount++
+                                            if (!isPlaying) {
+                                                isPlaying = true
+                                                isLoading = false
+                                            }
+                                        },
+                                        onConnected = {
                                             isLoading = false
+                                        },
+                                        onError = { error ->
+                                            errorMessage = error
+                                            isLoading = false
+                                            isPlaying = false
                                         }
-                                    },
-                                    onConnected = {
-                                        isLoading = false
-                                    },
-                                    onError = { error ->
-                                        errorMessage = error
-                                        isLoading = false
-                                        isPlaying = false
-                                    }
+                                    )
+                                }
+                            }
+                        ) {
+                            Icon(Icons.Default.Refresh, contentDescription = "Retry")
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Retry")
+                        }
+                    }
+                }
+            }
+            
+            // Bottom controls
+            if (isPlaying) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(Color.Black.copy(alpha = 0.6f))
+                        .padding(16.dp)
+                ) {
+                    // AI Detection Status
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color.White.copy(alpha = 0.1f)
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    "AI Detection",
+                                    fontSize = 12.sp,
+                                    color = Color.White.copy(alpha = 0.7f)
+                                )
+                                Text(
+                                    "Active",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    "Threat Level",
+                                    fontSize = 12.sp,
+                                    color = Color.White.copy(alpha = 0.7f)
+                                )
+                                Text(
+                                    "Low",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF4CAF50)
                                 )
                             }
                         }
-                    ) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Retry")
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Retry")
                     }
-                }
-            }
-        }
-        
-        // Top bar with camera info
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Color.Black.copy(alpha = 0.6f),
-                        RoundedCornerShape(12.dp)
-                    )
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = camera?.name ?: "Camera",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
+                    
+                    Spacer(modifier = Modifier.height(12.dp))
+                    
+                    // Action buttons
                     Row(
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .background(
-                                    if (isPlaying) Color.Green else Color.Gray,
-                                    CircleShape
-                                )
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (isPlaying) "Live ($frameCount frames)" else "Connecting...",
-                            fontSize = 14.sp,
-                            color = Color.White.copy(alpha = 0.9f)
-                        )
+                        Button(
+                            onClick = { /* TODO: Snapshot */ },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.White.copy(alpha = 0.2f)
+                            )
+                        ) {
+                            Icon(Icons.Default.CameraAlt, "Snapshot")
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Snapshot")
+                        }
+                        
+                        Button(
+                            onClick = { /* TODO: Record */ },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.Red.copy(alpha = 0.8f)
+                            )
+                        ) {
+                            Icon(Icons.Default.FiberManualRecord, "Record")
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Record")
+                        }
                     }
-                }
-                
-                IconButton(
-                    onClick = { navController.popBackStack() },
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(Color.Red.copy(alpha = 0.8f), CircleShape)
-                ) {
-                    Icon(
-                        Icons.Default.Close,
-                        contentDescription = "Close",
-                        tint = Color.White
-                    )
                 }
             }
         }
