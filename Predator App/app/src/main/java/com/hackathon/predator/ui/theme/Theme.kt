@@ -13,10 +13,10 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = AccentBlue,
-    secondary = AccentPurple,
+    primary = AccentPurple,
+    secondary = AccentPink,
     tertiary = Pink80,
-    background = GradientTop, // Will be overridden by gradient
+    background = GradientStart, // Will be overridden by gradient
     surface = DarkSurface,
     onPrimary = TextPrimary,
     onSecondary = TextPrimary,
@@ -25,12 +25,13 @@ private val DarkColorScheme = darkColorScheme(
     onSurface = TextPrimary,
 )
 
-// Gradient brush for backgrounds
+// Gradient brush for backgrounds - Argon theme
 val AppGradientBrush = Brush.verticalGradient(
     colors = listOf(
-        GradientTop,      // Light blue at top
-        GradientMiddle,   // Medium blue in middle
-        GradientBottom    // Dark navy at bottom
+        GradientStart,    // #03001e - Deep dark purple
+        GradientMiddle1,  // #7303c0 - Vibrant purple
+        GradientMiddle2,  // #ec38bc - Hot pink
+        GradientEnd       // #fdeff9 - Light pink/white
     )
 )
 
