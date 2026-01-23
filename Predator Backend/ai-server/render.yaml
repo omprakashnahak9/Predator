@@ -5,7 +5,7 @@ services:
     region: singapore
     plan: free
     buildCommand: pip install -r requirements-socketio.txt
-    startCommand: uvicorn main_socketio:socket_app --host 0.0.0.0 --port $PORT
+    startCommand: python main_socketio.py
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION

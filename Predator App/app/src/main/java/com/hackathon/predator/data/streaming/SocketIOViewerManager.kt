@@ -53,7 +53,9 @@ class SocketIOViewerManager(
                 reconnection = true
                 reconnectionAttempts = 5
                 reconnectionDelay = 1000
-                timeout = 10000
+                timeout = 20000
+                transports = arrayOf("websocket", "polling") // Try WebSocket first, fallback to polling
+                forceNew = true
             }
             
             socket = IO.socket(serverUrl, opts)
