@@ -10,21 +10,35 @@ import java.io.ByteArrayOutputStream
 /**
  * MJPEG Stream Viewer
  * Connects to IP Webcam and displays MJPEG stream
+ * Optimized for low latency
  */
 class MjpegStreamViewer(
     private val streamUrl: String
 ) {
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+        .build()
     private var isStreaming = false
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var streamJob: Job? = null
     
     private var frameCallback: ((Bitmap) -> Unit)? = null
     private var frameCount = 0
+    private var lastFrameTime = 0L
+    private var onConnectedCallback: (() -> Unit)? = null
+    private var onErrorCallback: ((String) -> Unit)? = null
+    private var shouldReconnect = true
+    private var reconnectAttempts = 0
     
     companion object {
         private const val TAG = "MjpegStreamViewer"
         private const val BOUNDARY = "--"
+        private const val MAX_FRAME_SKIP = 2 // Skip frames if processing is slow
+        private const val TARGET_FPS = 15 // Target 15 FPS for smooth playback
+        private const val FRAME_INTERVAL_MS = 1000L / TARGET_FPS
+        private const val MAX_RECONNECT_ATTEMPTS = 5
+        private const val RECONNECT_DELAY_MS = 2000L
     }
     
     fun startViewing(
@@ -38,9 +52,18 @@ class MjpegStreamViewer(
         }
         
         frameCallback = onFrameReceived
+        onConnectedCallback = onConnected
+        onErrorCallback = onError
+        shouldReconnect = true
+        reconnectAttempts = 0
         
+        startStreamingInternal()
+    }
+    
+    private fun startStreamingInternal() {
         Log.i(TAG, "=== MJPEG STREAM VIEWER ===")
         Log.i(TAG, "Stream URL: $streamUrl")
+        Log.i(TAG, "Reconnect attempt: $reconnectAttempts")
         
         streamJob = scope.launch {
             try {
@@ -53,25 +76,35 @@ class MjpegStreamViewer(
                 
                 if (!response.isSuccessful) {
                     withContext(Dispatchers.Main) {
-                        onError("Failed to connect: ${response.code}")
+                        onErrorCallback?.invoke("Failed to connect: ${response.code}")
+                    }
+                    
+                    // Attempt reconnection
+                    if (shouldReconnect && reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+                        reconnectAttempts++
+                        Log.w(TAG, "Connection failed, retrying in ${RECONNECT_DELAY_MS}ms...")
+                        delay(RECONNECT_DELAY_MS)
+                        startStreamingInternal()
                     }
                     return@launch
                 }
                 
                 Log.i(TAG, "✅ Connected to stream")
                 isStreaming = true
+                reconnectAttempts = 0 // Reset on successful connection
                 
                 withContext(Dispatchers.Main) {
-                    onConnected()
+                    onConnectedCallback?.invoke()
                 }
                 
                 // Read MJPEG stream
                 val inputStream = response.body?.byteStream()
                 val buffer = ByteArrayOutputStream()
                 var inFrame = false
+                var skippedFrames = 0
                 
                 inputStream?.use { stream ->
-                    val byteBuffer = ByteArray(1024)
+                    val byteBuffer = ByteArray(4096) // Increased buffer size for better performance
                     
                     while (isStreaming && isActive) {
                         val bytesRead = stream.read(byteBuffer)
@@ -96,18 +129,36 @@ class MjpegStreamViewer(
                                     val prevByte = buffer.toByteArray()[buffer.size() - 2]
                                     if (prevByte == 0xFF.toByte()) {
                                         // Complete JPEG frame
-                                        val frameData = buffer.toByteArray()
-                                        val bitmap = BitmapFactory.decodeByteArray(frameData, 0, frameData.size)
+                                        val currentTime = System.currentTimeMillis()
+                                        val timeSinceLastFrame = currentTime - lastFrameTime
                                         
-                                        if (bitmap != null) {
-                                            frameCount++
-                                            if (frameCount % 30 == 0) {
-                                                Log.d(TAG, "📺 Received $frameCount frames")
-                                            }
+                                        // Frame rate limiting and skip logic
+                                        if (timeSinceLastFrame >= FRAME_INTERVAL_MS || skippedFrames >= MAX_FRAME_SKIP) {
+                                            val frameData = buffer.toByteArray()
                                             
-                                            withContext(Dispatchers.Main) {
-                                                frameCallback?.invoke(bitmap)
+                                            // Decode bitmap with optimized options
+                                            val options = BitmapFactory.Options().apply {
+                                                inPreferredConfig = Bitmap.Config.RGB_565 // Use less memory
+                                                inSampleSize = 1 // No downsampling for better quality
                                             }
+                                            val bitmap = BitmapFactory.decodeByteArray(frameData, 0, frameData.size, options)
+                                            
+                                            if (bitmap != null) {
+                                                frameCount++
+                                                lastFrameTime = currentTime
+                                                skippedFrames = 0
+                                                
+                                                if (frameCount % 30 == 0) {
+                                                    val fps = 1000f / timeSinceLastFrame
+                                                    Log.d(TAG, "📺 Frame $frameCount | FPS: %.1f".format(fps))
+                                                }
+                                                
+                                                withContext(Dispatchers.Main) {
+                                                    frameCallback?.invoke(bitmap)
+                                                }
+                                            }
+                                        } else {
+                                            skippedFrames++
                                         }
                                         
                                         inFrame = false
@@ -121,8 +172,23 @@ class MjpegStreamViewer(
                 
             } catch (e: Exception) {
                 Log.e(TAG, "❌ Error: ${e.message}")
+                isStreaming = false
+                
                 withContext(Dispatchers.Main) {
-                    onError(e.message ?: "Connection failed")
+                    onErrorCallback?.invoke(e.message ?: "Connection failed")
+                }
+                
+                // Attempt reconnection on error
+                if (shouldReconnect && reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+                    reconnectAttempts++
+                    Log.w(TAG, "Stream error, attempting reconnect ${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS}...")
+                    delay(RECONNECT_DELAY_MS)
+                    startStreamingInternal()
+                } else if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+                    Log.e(TAG, "Max reconnection attempts reached")
+                    withContext(Dispatchers.Main) {
+                        onErrorCallback?.invoke("Unable to reconnect after $MAX_RECONNECT_ATTEMPTS attempts")
+                    }
                 }
             }
         }
@@ -130,11 +196,16 @@ class MjpegStreamViewer(
     
     fun stopViewing() {
         Log.i(TAG, "Stopping viewer")
+        shouldReconnect = false // Disable reconnection when manually stopped
         isStreaming = false
         streamJob?.cancel()
         streamJob = null
         frameCount = 0
+        lastFrameTime = 0L
+        reconnectAttempts = 0
         frameCallback = null
+        onConnectedCallback = null
+        onErrorCallback = null
     }
     
     fun cleanup() {

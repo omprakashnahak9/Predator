@@ -35,7 +35,7 @@ fun LandingScreen(onGetStarted: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopStart)
-                .padding(top = 30.dp, start = 14.dp, end = 24.dp),
+                .padding(top = 50.dp, start = 14.dp, end = 24.dp),
             horizontalAlignment = Alignment.Start
         ) {
             Text(
@@ -82,10 +82,10 @@ fun LandingScreen(onGetStarted: () -> Unit) {
                 bitmap = bitmap.asImageBitmap(),
                 contentDescription = "Security Robot",
                 modifier = Modifier
-                    .fillMaxWidth(1.05f)      // 1.0 se bada allowed hai
-                    .height(520.dp)           // BIG size
+                    .fillMaxWidth(1.0f)      // 1.0 se bada allowed hai
+                    .height(690.dp)           // BIG size
                     .align(Alignment.BottomCenter)
-                    .offset(y = 60.dp),       // 110dp se kam karo
+                    .offset(y = 140.dp),       // 110dp se kam karo
                 contentScale = ContentScale.Crop
             )
         } else {

@@ -5,6 +5,7 @@ import com.google.gson.Gson
 import com.hackathon.predator.BuildConfig
 import com.hackathon.predator.data.local.SecureStorage
 import com.hackathon.predator.data.model.*
+import com.hackathon.predator.utils.ErrorHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
@@ -120,10 +121,12 @@ class AuthManager private constructor(context: Context) {
                 val errorResponse = errorReader.readText()
                 errorReader.close()
                 
-                Result.failure(Exception("Registration failed: $errorResponse"))
+                val errorMessage = ErrorHandler.parseErrorMessage(errorResponse)
+                Result.failure(Exception(errorMessage))
             }
         } catch (e: Exception) {
-            Result.failure(e)
+            val errorMessage = ErrorHandler.formatException(e)
+            Result.failure(Exception(errorMessage))
         }
     }
     
@@ -202,10 +205,12 @@ class AuthManager private constructor(context: Context) {
                 val errorResponse = errorReader.readText()
                 errorReader.close()
                 
-                Result.failure(Exception("Login failed: Invalid credentials"))
+                val errorMessage = ErrorHandler.parseErrorMessage(errorResponse)
+                Result.failure(Exception(errorMessage))
             }
         } catch (e: Exception) {
-            Result.failure(e)
+            val errorMessage = ErrorHandler.formatException(e)
+            Result.failure(Exception(errorMessage))
         }
     }
     

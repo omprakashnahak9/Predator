@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.hackathon.predator.data.model.Camera
+import com.hackathon.predator.ui.theme.AppGradientBrush
 import com.hackathon.predator.viewmodel.CameraViewModel
 import kotlinx.coroutines.launch
 
@@ -36,18 +37,27 @@ fun AddCameraScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var testResult by remember { mutableStateOf<String?>(null) }
     
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Add Camera") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, "Back")
-                    }
-                }
-            )
-        }
-    ) { paddingValues ->
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppGradientBrush)
+    ) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                TopAppBar(
+                    title = { Text("Add Camera", color = Color.Black) },
+                    navigationIcon = {
+                        IconButton(onClick = { navController.popBackStack() }) {
+                            Icon(Icons.Default.ArrowBack, "Back", tint = Color.Black)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent
+                    )
+                )
+            }
+        ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -283,5 +293,6 @@ fun AddCameraScreen(
                 Text("Save Camera")
             }
         }
+    }
     }
 }

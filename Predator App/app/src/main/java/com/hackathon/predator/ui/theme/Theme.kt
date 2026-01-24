@@ -25,13 +25,15 @@ private val DarkColorScheme = darkColorScheme(
     onSurface = TextPrimary,
 )
 
-// Gradient brush for backgrounds - Argon theme
+// Gradient brush for backgrounds - Blue gradient theme
 val AppGradientBrush = Brush.verticalGradient(
     colors = listOf(
-        GradientStart,    // #03001e - Deep dark purple
-        GradientMiddle1,  // #7303c0 - Vibrant purple
-        GradientMiddle2,  // #ec38bc - Hot pink
-        GradientEnd       // #fdeff9 - Light pink/white
+        GradientStart,    // #a3defa - Light blue
+        GradientColor2,   // #56c2ff - Sky blue
+        GradientColor3,   // #2095fc - Medium blue
+        GradientColor4,   // #0257e2 - Deep blue
+        GradientColor5,   // #0009c2 - Dark blue
+        GradientEnd       // #0c00a7 - Darkest blue
     )
 )
 
