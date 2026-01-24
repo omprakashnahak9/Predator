@@ -1,0 +1,17 @@
+{
+  "train": {
+    "images": 5884,
+    "labels": 5884,
+    "detections": 6245
+  },
+  "val": {
+    "images": 1853,
+    "labels": 1853,
+    "detections": 2091
+  },
+  "test": {
+    "images": 1013,
+    "labels": 1013,
+    "detections": 1163
+  }
+}
