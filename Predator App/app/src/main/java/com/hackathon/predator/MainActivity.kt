@@ -17,6 +17,7 @@ import androidx.navigation.compose.rememberNavController
 import com.hackathon.predator.data.update.UpdateManager
 import com.hackathon.predator.navigation.NavGraph
 import com.hackathon.predator.ui.components.UpdateDialog
+import com.hackathon.predator.ui.screens.SplashScreen
 import com.hackathon.predator.ui.theme.AppGradientBrush
 import com.hackathon.predator.ui.theme.PredatorTheme
 import com.hackathon.predator.viewmodel.AlertViewModel
@@ -37,6 +38,7 @@ class MainActivity : ComponentActivity() {
         
         setContent {
             PredatorTheme {
+                var showSplash by remember { mutableStateOf(true) }
                 var showUpdateDialog by remember { mutableStateOf(false) }
                 var updateInfo by remember { mutableStateOf<com.hackathon.predator.data.model.UpdateInfo?>(null) }
                 
@@ -50,48 +52,56 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 
-                Surface(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(AppGradientBrush),
-                    color = androidx.compose.ui.graphics.Color.Transparent
-                ) {
-                    val navController = rememberNavController()
-                    val cameraViewModel: CameraViewModel = viewModel()
-                    val alertViewModel: AlertViewModel = viewModel()
-                    val authViewModel: AuthViewModel = viewModel()
-                    
-                    val authState by authViewModel.authState.collectAsState()
-
-                    NavGraph(
-                        navController = navController,
-                        cameraViewModel = cameraViewModel,
-                        alertViewModel = alertViewModel,
-                        authViewModel = authViewModel,
-                        isAuthenticated = authState.isAuthenticated
+                if (showSplash) {
+                    SplashScreen(
+                        onSplashComplete = {
+                            showSplash = false
+                        }
                     )
-                    
-                    if (showUpdateDialog && updateInfo != null) {
-                        UpdateDialog(
-                            updateInfo = updateInfo!!,
-                            onUpdate = {
-                                showUpdateDialog = false
-                                lifecycleScope.launch {
-                                    updateManager.trackUpdateStart(updateInfo!!.versionCode)
-                                    updateManager.downloadUpdate(updateInfo!!) { file ->
-                                        updateManager.installUpdate(file)
+                } else {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(AppGradientBrush),
+                        color = androidx.compose.ui.graphics.Color.Transparent
+                    ) {
+                        val navController = rememberNavController()
+                        val cameraViewModel: CameraViewModel = viewModel()
+                        val alertViewModel: AlertViewModel = viewModel()
+                        val authViewModel: AuthViewModel = viewModel()
+                        
+                        val authState by authViewModel.authState.collectAsState()
+
+                        NavGraph(
+                            navController = navController,
+                            cameraViewModel = cameraViewModel,
+                            alertViewModel = alertViewModel,
+                            authViewModel = authViewModel,
+                            isAuthenticated = authState.isAuthenticated
+                        )
+                        
+                        if (showUpdateDialog && updateInfo != null) {
+                            UpdateDialog(
+                                updateInfo = updateInfo!!,
+                                onUpdate = {
+                                    showUpdateDialog = false
+                                    lifecycleScope.launch {
+                                        updateManager.trackUpdateStart(updateInfo!!.versionCode)
+                                        updateManager.downloadUpdate(updateInfo!!) { file ->
+                                            updateManager.installUpdate(file)
+                                        }
+                                    }
+                                },
+                                onLater = {
+                                    showUpdateDialog = false
+                                },
+                                onDismiss = {
+                                    if (!updateInfo!!.isForceUpdate) {
+                                        showUpdateDialog = false
                                     }
                                 }
-                            },
-                            onLater = {
-                                showUpdateDialog = false
-                            },
-                            onDismiss = {
-                                if (!updateInfo!!.isForceUpdate) {
-                                    showUpdateDialog = false
-                                }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }

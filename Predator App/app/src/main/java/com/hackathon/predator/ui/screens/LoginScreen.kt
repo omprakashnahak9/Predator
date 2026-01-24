@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,7 +31,6 @@ import com.hackathon.predator.viewmodel.AuthViewModel
 fun LoginScreen(
     onLoginSuccess: () -> Unit,
     onBack: () -> Unit = {},
-    onCameraMode: () -> Unit = {},
     authViewModel: AuthViewModel = viewModel()
 ) {
     var isLoginMode by remember { mutableStateOf(true) }
@@ -44,17 +44,15 @@ fun LoginScreen(
     val authState by authViewModel.authState.collectAsState()
     val isLoading by authViewModel.isLoading.collectAsState()
     
+    // Clear error when screen is first displayed
+    LaunchedEffect(Unit) {
+        authViewModel.clearError()
+    }
+    
     // Navigate on successful authentication
     LaunchedEffect(authState.isAuthenticated) {
         if (authState.isAuthenticated) {
             onLoginSuccess()
-        }
-    }
-    
-    // Show error message
-    LaunchedEffect(authState.error) {
-        authState.error?.let { error ->
-            // Error will be shown in UI
         }
     }
 
@@ -77,7 +75,7 @@ fun LoginScreen(
                 text = if (isLoginMode) "Welcome back" else "Create Account",
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = Color.Black,
                 textAlign = TextAlign.Center
             )
             
@@ -85,7 +83,7 @@ fun LoginScreen(
                 text = if (isLoginMode) "Let's secure your space" else "Join us today",
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Normal,
-                color = Color.White.copy(alpha = 0.85f),
+                color = Color.Black.copy(alpha = 0.85f),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 8.dp)
             )
@@ -98,12 +96,12 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    placeholder = { Text("Full Name", color = Color.White.copy(alpha = 0.6f)) },
+                    placeholder = { Text("Full Name", color = Color.Black.copy(alpha = 0.6f)) },
                     leadingIcon = { 
                         Icon(
                             Icons.Default.Person, 
                             contentDescription = null, 
-                            tint = Color.White.copy(alpha = 0.8f)
+                            tint = Color.Black.copy(alpha = 0.8f)
                         ) 
                     },
                     modifier = Modifier
@@ -112,15 +110,15 @@ fun LoginScreen(
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
+                        focusedTextColor = Color.Black,
+                        unfocusedTextColor = Color.Black,
                         focusedContainerColor = Color.Transparent,
                         unfocusedContainerColor = Color.Transparent,
-                        focusedBorderColor = Color.White.copy(alpha = 0.8f),
-                        unfocusedBorderColor = Color.White.copy(alpha = 0.5f),
-                        cursorColor = Color.White,
-                        focusedPlaceholderColor = Color.White.copy(alpha = 0.6f),
-                        unfocusedPlaceholderColor = Color.White.copy(alpha = 0.6f)
+                        focusedBorderColor = Color.Black.copy(alpha = 0.8f),
+                        unfocusedBorderColor = Color.Black.copy(alpha = 0.5f),
+                        cursorColor = Color.Black,
+                        focusedPlaceholderColor = Color.Black.copy(alpha = 0.6f),
+                        unfocusedPlaceholderColor = Color.Black.copy(alpha = 0.6f)
                     )
                 )
                 
@@ -131,12 +129,12 @@ fun LoginScreen(
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
-                placeholder = { Text("Email", color = Color.White.copy(alpha = 0.6f)) },
+                placeholder = { Text("Email", color = Color.Black.copy(alpha = 0.6f)) },
                 leadingIcon = { 
                     Icon(
                         Icons.Default.Email, 
                         contentDescription = null, 
-                        tint = Color.White.copy(alpha = 0.8f)
+                        tint = Color.Black.copy(alpha = 0.8f)
                     ) 
                 },
                 modifier = Modifier
@@ -146,15 +144,15 @@ fun LoginScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
+                    focusedTextColor = Color.Black,
+                    unfocusedTextColor = Color.Black,
                     focusedContainerColor = Color.Transparent,
                     unfocusedContainerColor = Color.Transparent,
-                    focusedBorderColor = Color.White.copy(alpha = 0.8f),
-                    unfocusedBorderColor = Color.White.copy(alpha = 0.5f),
-                    cursorColor = Color.White,
-                    focusedPlaceholderColor = Color.White.copy(alpha = 0.6f),
-                    unfocusedPlaceholderColor = Color.White.copy(alpha = 0.6f)
+                    focusedBorderColor = Color.Black.copy(alpha = 0.8f),
+                    unfocusedBorderColor = Color.Black.copy(alpha = 0.5f),
+                    cursorColor = Color.Black,
+                    focusedPlaceholderColor = Color.Black.copy(alpha = 0.6f),
+                    unfocusedPlaceholderColor = Color.Black.copy(alpha = 0.6f)
                 )
             )
             
@@ -164,12 +162,12 @@ fun LoginScreen(
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                placeholder = { Text("Password", color = Color.White.copy(alpha = 0.6f)) },
+                placeholder = { Text("Password", color = Color.Black.copy(alpha = 0.6f)) },
                 leadingIcon = { 
                     Icon(
                         Icons.Default.Lock, 
                         contentDescription = null, 
-                        tint = Color.White.copy(alpha = 0.8f)
+                        tint = Color.Black.copy(alpha = 0.8f)
                     ) 
                 },
                 trailingIcon = {
@@ -177,7 +175,7 @@ fun LoginScreen(
                         Icon(
                             imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                             contentDescription = if (passwordVisible) "Hide password" else "Show password",
-                            tint = Color.White.copy(alpha = 0.8f)
+                            tint = Color.Black.copy(alpha = 0.8f)
                         )
                     }
                 },
@@ -189,15 +187,15 @@ fun LoginScreen(
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
+                    focusedTextColor = Color.Black,
+                    unfocusedTextColor = Color.Black,
                     focusedContainerColor = Color.Transparent,
                     unfocusedContainerColor = Color.Transparent,
-                    focusedBorderColor = Color.White.copy(alpha = 0.8f),
-                    unfocusedBorderColor = Color.White.copy(alpha = 0.5f),
-                    cursorColor = Color.White,
-                    focusedPlaceholderColor = Color.White.copy(alpha = 0.6f),
-                    unfocusedPlaceholderColor = Color.White.copy(alpha = 0.6f)
+                    focusedBorderColor = Color.Black.copy(alpha = 0.8f),
+                    unfocusedBorderColor = Color.Black.copy(alpha = 0.5f),
+                    cursorColor = Color.Black,
+                    focusedPlaceholderColor = Color.Black.copy(alpha = 0.6f),
+                    unfocusedPlaceholderColor = Color.Black.copy(alpha = 0.6f)
                 )
             )
             
@@ -208,12 +206,12 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = confirmPassword,
                     onValueChange = { confirmPassword = it },
-                    placeholder = { Text("Confirm Password", color = Color.White.copy(alpha = 0.6f)) },
+                    placeholder = { Text("Confirm Password", color = Color.Black.copy(alpha = 0.6f)) },
                     leadingIcon = { 
                         Icon(
                             Icons.Default.Lock, 
                             contentDescription = null, 
-                            tint = Color.White.copy(alpha = 0.8f)
+                            tint = Color.Black.copy(alpha = 0.8f)
                         ) 
                     },
                     trailingIcon = {
@@ -221,7 +219,7 @@ fun LoginScreen(
                             Icon(
                                 imageVector = if (confirmPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                                 contentDescription = if (confirmPasswordVisible) "Hide password" else "Show password",
-                                tint = Color.White.copy(alpha = 0.8f)
+                                tint = Color.Black.copy(alpha = 0.8f)
                             )
                         }
                     },
@@ -233,15 +231,15 @@ fun LoginScreen(
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
+                        focusedTextColor = Color.Black,
+                        unfocusedTextColor = Color.Black,
                         focusedContainerColor = Color.Transparent,
                         unfocusedContainerColor = Color.Transparent,
-                        focusedBorderColor = Color.White.copy(alpha = 0.8f),
-                        unfocusedBorderColor = Color.White.copy(alpha = 0.5f),
-                        cursorColor = Color.White,
-                        focusedPlaceholderColor = Color.White.copy(alpha = 0.6f),
-                        unfocusedPlaceholderColor = Color.White.copy(alpha = 0.6f)
+                        focusedBorderColor = Color.Black.copy(alpha = 0.8f),
+                        unfocusedBorderColor = Color.Black.copy(alpha = 0.5f),
+                        cursorColor = Color.Black,
+                        focusedPlaceholderColor = Color.Black.copy(alpha = 0.6f),
+                        unfocusedPlaceholderColor = Color.Black.copy(alpha = 0.6f)
                     )
                 )
             }
@@ -272,7 +270,7 @@ fun LoginScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = authState.error ?: "An error occurred",
-                            color = Color.White,
+                            color = Color.Black,
                             fontSize = 14.sp
                         )
                     }
@@ -303,15 +301,17 @@ fun LoginScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
-                    .shadow(8.dp, RoundedCornerShape(28.dp)),
+                    .shadow(12.dp, RoundedCornerShape(28.dp)),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF0A3D2E),
-                    contentColor = Color.White
+                    containerColor = Color.Black,
+                    contentColor = Color.White,
+                    disabledContainerColor = Color.Black.copy(alpha = 0.3f),
+                    disabledContentColor = Color.White.copy(alpha = 0.5f)
                 ),
                 shape = RoundedCornerShape(28.dp),
                 elevation = ButtonDefaults.buttonElevation(
-                    defaultElevation = 4.dp,
-                    pressedElevation = 8.dp
+                    defaultElevation = 8.dp,
+                    pressedElevation = 12.dp
                 )
             ) {
                 if (isLoading) {
@@ -341,83 +341,19 @@ fun LoginScreen(
                 Text(
                     text = if (isLoginMode) "Don't have an account? " else "Already have an account? ",
                     fontSize = 14.sp,
-                    color = Color.White.copy(alpha = 0.8f)
+                    color = Color.Black.copy(alpha = 0.8f)
                 )
                 Text(
                     text = if (isLoginMode) "Register" else "Log in",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = Color.Black,
                     modifier = Modifier.clickable { 
                         isLoginMode = !isLoginMode
                         authViewModel.clearError()
                     }
                 )
             }
-            
-            Spacer(modifier = Modifier.height(24.dp))
-            
-            // Divider
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Divider(
-                    modifier = Modifier.weight(1f),
-                    color = Color.White.copy(alpha = 0.3f),
-                    thickness = 1.dp
-                )
-                Text(
-                    text = "  OR  ",
-                    fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.6f)
-                )
-                Divider(
-                    modifier = Modifier.weight(1f),
-                    color = Color.White.copy(alpha = 0.3f),
-                    thickness = 1.dp
-                )
-            }
-            
-            Spacer(modifier = Modifier.height(24.dp))
-            
-            // Use as Camera Button
-            OutlinedButton(
-                onClick = onCameraMode,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = Color.Transparent,
-                    contentColor = Color.White
-                ),
-                border = androidx.compose.foundation.BorderStroke(
-                    2.dp,
-                    Color.White.copy(alpha = 0.8f)
-                ),
-                shape = RoundedCornerShape(28.dp)
-            ) {
-                Icon(
-                    Icons.Default.Videocam,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = "USE THIS DEVICE AS CAMERA",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.5.sp
-                )
-            }
-            
-            Text(
-                text = "Skip login and use this phone as a security camera",
-                fontSize = 12.sp,
-                color = Color.White.copy(alpha = 0.6f),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 8.dp)
-            )
             
             Spacer(modifier = Modifier.height(32.dp))
         }
@@ -429,18 +365,47 @@ fun LoginScreen(
                 .align(Alignment.TopStart)
                 .padding(start = 16.dp, top = 48.dp)
                 .size(48.dp)
-                .shadow(4.dp, RoundedCornerShape(24.dp))
-                .background(
-                    color = Color.White.copy(alpha = 0.25f),
-                    shape = RoundedCornerShape(24.dp)
-                )
         ) {
             Icon(
-                imageVector = Icons.Default.ArrowBack,
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Back",
-                tint = Color.White,
+                tint = Color.Black,
                 modifier = Modifier.size(24.dp)
             )
+        }
+    }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun LoginScreenPreview() {
+    com.hackathon.predator.ui.theme.PredatorTheme {
+        // Simple preview without ViewModel
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(AppGradientBrush)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = "Welcome back",
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "Let's secure your space",
+                    fontSize = 16.sp,
+                    color = Color.Black.copy(alpha = 0.85f)
+                )
+            }
         }
     }
 }
