@@ -1,0 +1,49 @@
+# Shoplifting Detection Dataset Configuration
+# RT-DETR-X Training Configuration
+
+# Dataset paths
+path: ./datasets/shoplifting  # Root directory
+train: images/train           # Training images (relative to 'path')
+val: images/val               # Validation images (relative to 'path')
+test: images/test             # Test images (optional)
+
+# Classes for shoplifting detection
+names:
+  0: person
+  1: backpack
+  2: handbag
+  3: suitcase
+  4: bottle
+  5: cell phone
+  6: laptop
+  7: book
+  8: scissors
+  9: teddy bear
+  10: hair drier
+  11: toothbrush
+  12: suspicious_behavior
+  13: concealing
+  14: loitering
+
+# Number of classes
+nc: 15
+
+# Dataset statistics (optional - will be calculated automatically)
+# These help with normalization
+# mean: [0.485, 0.456, 0.406]
+# std: [0.229, 0.224, 0.225]
+
+# Augmentation settings (optional - defaults are good)
+# hsv_h: 0.015  # Image HSV-Hue augmentation
+# hsv_s: 0.7    # Image HSV-Saturation augmentation
+# hsv_v: 0.4    # Image HSV-Value augmentation
+# degrees: 0.0  # Image rotation (+/- deg)
+# translate: 0.1  # Image translation (+/- fraction)
+# scale: 0.5    # Image scale (+/- gain)
+# shear: 0.0    # Image shear (+/- deg)
+# perspective: 0.0  # Image perspective (+/- fraction)
+# flipud: 0.0   # Image flip up-down (probability)
+# fliplr: 0.5   # Image flip left-right (probability)
+# mosaic: 1.0   # Image mosaic (probability)
+# mixup: 0.0    # Image mixup (probability)
+# copy_paste: 0.0  # Segment copy-paste (probability)
